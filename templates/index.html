@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Accident Detection System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.1;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, #3b82f6 0%, transparent 70%);
+            border-radius: 50%;
+            animation: float 20s infinite;
+            top: -100px;
+            left: -100px;
+        }
+
+        .bg-animation::after {
+            content: '';
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, #8b5cf6 0%, transparent 70%);
+            border-radius: 50%;
+            animation: float 15s infinite reverse;
+            bottom: -100px;
+            right: -100px;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(100px, -100px) scale(1.1); }
+            66% { transform: translate(-100px, 100px) scale(0.9); }
+        }
+
+        header {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .logo h1 {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(239, 68, 68, 0.3);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px 40px;
+        }
+
+        /* Upload Section */
+        .upload-section {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 40px;
+            margin-bottom: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: rgba(59, 130, 246, 0.5);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .upload-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.7;
+        }
+
+        .upload-section h2 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .upload-section p {
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 20px;
+        }
+
+        #videoFile {
+            display: none;
+        }
+
+        .upload-status {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid rgba(16, 185, 129, 0.5);
+            border-radius: 8px;
+            display: none;
+        }
+
+        .upload-status.error {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: rgba(239, 68, 68, 0.5);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(59, 130, 246, 0.5);
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.2);
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 15px;
+        }
+
+        .stat-icon.vehicles { background: linear-gradient(135deg, #10b981, #059669); }
+        .stat-icon.accidents { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .stat-icon.fps { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .stat-icon.status { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+
+        .stat-label {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+        }
+
+        .video-section {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 24px;
+            overflow: hidden;
+        }
+
+        .video-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .video-title {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            border-radius: 20px;
+        }
+
+        .live-dot {
+            width: 10px;
+            height: 10px;
+            background: #ef4444;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.9); }
+        }
+
+        .video-container {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .video-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+        }
+
+        .video-placeholder-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .section-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .accidents-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .accident-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .accident-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(5px);
+        }
+
+        .accident-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .severity-badge {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .severity-critical {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.5);
+        }
+
+        .severity-moderate {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+            border: 1px solid rgba(245, 158, 11, 0.5);
+        }
+
+        .severity-minor {
+            background: rgba(234, 179, 8, 0.2);
+            color: #eab308;
+            border: 1px solid rgba(234, 179, 8, 0.5);
+        }
+
+        .accident-time {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .accident-details {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .accident-details div {
+            margin-bottom: 6px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+        }
+
+        .info-value {
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .status-active { color: #10b981; }
+        .status-inactive { color: #6b7280; }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            header {
+                padding: 15px 20px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .stat-value {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+
+    <header>
+        <div class="logo">
+            <div class="logo-icon">🚨</div>
+            <h1>AI Accident Detection System</h1>
+        </div>
+        <div class="header-controls">
+            <button class="btn btn-success" onclick="document.getElementById('videoFile').click()">
+                📁 Upload Video
+            </button>
+            <button class="btn btn-primary" onclick="startWebcam()">▶️ Start Webcam</button>
+            <button class="btn btn-danger" onclick="stopDetection()">⏸️ Stop</button>
+            <button class="btn btn-secondary" onclick="downloadReport()">💾 Download Report</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Upload Section -->
+        <div class="upload-section" id="uploadSection">
+            <div class="upload-icon">📤</div>
+            <h2>Upload Video for Analysis</h2>
+            <p>Supported formats: MP4, AVI, MOV, MKV, WEBM (Max 500MB)</p>
+            <input type="file" id="videoFile" accept="video/mp4,video/avi,video/mov,video/mkv,video/webm">
+            <button class="btn btn-primary" onclick="document.getElementById('videoFile').click()">
+                Choose Video File
+            </button>
+            <div class="upload-status" id="uploadStatus"></div>
+            <div class="progress-bar" id="progressBar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon vehicles">🚗</div>
+                <div class="stat-label">Vehicles Detected</div>
+                <div class="stat-value" id="vehicleCount">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon accidents">⚠️</div>
+                <div class="stat-label">Accidents Detected</div>
+                <div class="stat-value" id="accidentCount">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon fps">📊</div>
+                <div class="stat-label">Processing Speed</div>
+                <div class="stat-value" id="fpsCount">0 <span style="font-size: 16px;">FPS</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon status">🔍</div>
+                <div class="stat-label">System Status</div>
+                <div class="stat-value" id="systemStatus" style="font-size: 20px;">Standby</div>
+            </div>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="main-grid">
+            <!-- Video Section -->
+            <div class="video-section">
+                <div class="video-header">
+                    <div class="video-title">📹 Live Feed / Video Analysis</div>
+                    <div class="live-indicator" id="liveIndicator" style="display: none;">
+                        <div class="live-dot"></div>
+                        <span>PROCESSING</span>
+                    </div>
+                </div>
+                <div class="video-container">
+                    <img src="{{ url_for('video_feed') }}" id="videoFeed" style="display: none;">
+                    <div class="video-placeholder" id="videoPlaceholder">
+                        <div class="video-placeholder-icon">📹</div>
+                        <h3>Upload a video or start webcam</h3>
+                        <p style="color: rgba(255, 255, 255, 0.6); margin-top: 10px;">System ready for accident detection</p>
+                    </div>
+                </div>
+                <div class="progress-bar" id="videoProgress" style="display: none; margin-top: 15px;">
+                    <div class="progress-fill" id="videoProgressFill"></div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <!-- Recent Accidents -->
+                <div class="section-card">
+                    <div class="section-title">
+                        <span>🚨</span> Recent Accidents
+                    </div>
+                    <div class="accidents-list" id="accidentsList">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">✓</div>
+                            <p>No accidents detected</p>
+                            <p style="font-size: 12px; margin-top: 8px;">Waiting for analysis...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Info -->
+                <div class="section-card">
+                    <div class="section-title">
+                        <span>ℹ️</span> System Information
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">AI Model</span>
+                        <span class="info-value">YOLOv8n</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Status</span>
+                        <span class="info-value status-inactive" id="detectionStatus">Standby</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Mode</span>
+                        <span class="info-value" id="modeStatus">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Last Update</span>
+                        <span class="info-value" id="lastUpdate">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isDetecting = false;
+        let updateInterval;
+
+        // Handle file upload
+        document.getElementById('videoFile').addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const uploadStatus = document.getElementById('uploadStatus');
+            const progressBar = document.getElementById('progressBar');
+            const progressFill = document.getElementById('progressFill');
+
+            // Show progress
+            progressBar.style.display = 'block';
+            uploadStatus.style.display = 'block';
+            uploadStatus.className = 'upload-status';
+            uploadStatus.textContent = 'Uploading video... Please wait.';
+            progressFill.style.width = '50%';
+
+            const formData = new FormData();
+            formData.append('video', file);
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    uploadStatus.textContent = `✅ Video uploaded! Duration: ${data.duration}, Resolution: ${data.resolution}`;
+                    progressFill.style.width = '100%';
+                    document.getElementById('modeStatus').textContent = 'Video Upload';
+                    
+                    // Wait a bit then start detection
+                    setTimeout(() => {
+                        console.log('Starting detection...');
+                        startDetection();
+                    }, 1500);
+                } else {
+                    uploadStatus.className = 'upload-status error';
+                    uploadStatus.textContent = `❌ Error: ${data.error}`;
+                    progressBar.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Upload error:', error);
+                uploadStatus.className = 'upload-status error';
+                uploadStatus.textContent = `❌ Upload failed: ${error.message}`;
+                progressBar.style.display = 'none';
+            }
+        });
+
+        function startWebcam() {
+            fetch('/start')
+                .then(response => response.json())
+                .then(data => {
+                    startDetection();
+                    document.getElementById('modeStatus').textContent = 'Webcam';
+                });
+        }
+
+        function startDetection() {
+            console.log('startDetection called');
+            isDetecting = true;
+            
+            // Hide placeholder, show video
+            const videoFeed = document.getElementById('videoFeed');
+            const placeholder = document.getElementById('videoPlaceholder');
+            
+            placeholder.style.display = 'none';
+            videoFeed.style.display = 'block';
+            
+            // Force reload the video feed with cache busting
+            const timestamp = new Date().getTime();
+            videoFeed.src = "{{ url_for('video_feed') }}?t=" + timestamp;
+            
+            // Update UI
+            document.getElementById('liveIndicator').style.display = 'flex';
+            document.getElementById('detectionStatus').textContent = 'Active';
+            document.getElementById('detectionStatus').className = 'info-value status-active';
+            document.getElementById('systemStatus').textContent = 'Processing';
+            document.getElementById('videoProgress').style.display = 'block';
+
+            // Start stats update
+            if (updateInterval) {
+                clearInterval(updateInterval);
+            }
+            updateInterval = setInterval(updateStats, 1000);
+            
+            console.log('Detection started, video feed should be visible');
+        }
+
+        function stopDetection() {
+            isDetecting = false;
+            document.getElementById('videoFeed').style.display = 'none';
+            document.getElementById('videoPlaceholder').style.display = 'flex';
+            document.getElementById('liveIndicator').style.display = 'none';
+            document.getElementById('detectionStatus').textContent = 'Standby';
+            document.getElementById('detectionStatus').className = 'info-value status-inactive';
+            document.getElementById('systemStatus').textContent = 'Standby';
+            document.getElementById('videoProgress').style.display = 'none';
+
+            fetch('/stop');
+            
+            if (updateInterval) {
+                clearInterval(updateInterval);
+            }
+        }
+
+        async function updateStats() {
+            try {
+                const response = await fetch('/stats');
+                const stats = await response.json();
+                
+                document.getElementById('vehicleCount').textContent = stats.vehicles;
+                document.getElementById('accidentCount').textContent = stats.accidents;
+                document.getElementById('fpsCount').innerHTML = stats.fps + ' <span style="font-size: 16px;">FPS</span>';
+                document.getElementById('systemStatus').textContent = stats.status;
+                
+                // Update progress bar
+                if (stats.progress) {
+                    document.getElementById('videoProgressFill').style.width = stats.progress + '%';
+                }
+                
+                // Update status color
+                const statusElement = document.getElementById('systemStatus');
+                if (stats.status === 'Normal') {
+                    statusElement.style.color = '#10b981';
+                } else if (stats.status === 'Minor') {
+                    statusElement.style.color = '#eab308';
+                } else if (stats.status === 'Moderate') {
+                    statusElement.style.color = '#f59e0b';
+                } else if (stats.status === 'Critical') {
+                    statusElement.style.color = '#ef4444';
+                }
+                
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+            } catch (error) {
+                console.error('Error updating stats:', error);
+            }
+
+            try {
+                const accidentsResponse = await fetch('/accidents');
+                const accidents = await accidentsResponse.json();
+                
+                updateAccidentsList(accidents);
+            } catch (error) {
+                console.error('Error updating accidents:', error);
+            }
+        }
+
+        function updateAccidentsList(accidents) {
+            const accidentsList = document.getElementById('accidentsList');
+            
+            if (accidents.length === 0) {
+                accidentsList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">✓</div>
+                        <p>No accidents detected</p>
+                        <p style="font-size: 12px; margin-top: 8px;">System is monitoring...</p>
+                    </div>
+                `;
+                return;
+            }
+
+            accidentsList.innerHTML = accidents.map(acc => {
+                const severityClass = `severity-${acc.severity.toLowerCase()}`;
+                return `
+                    <div class="accident-item">
+                        <div class="accident-header">
+                            <span class="severity-badge ${severityClass}">${acc.severity}</span>
+                            <span class="accident-time">🕐 ${acc.timestamp}</span>
+                        </div>
+                        <div class="accident-details">
+                            <div>📍 ${acc.location}</div>
+                            <div>🚗 Vehicles: ${acc.vehicles}</div>
+                            <div>📊 Confidence: ${acc.confidence.toFixed(1)}%</div>
+                            ${acc.frame_number ? `<div>🎬 Frame: ${acc.frame_number}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function downloadReport() {
+            try {
+                const response = await fetch('/download_report');
+                const data = await response.json();
+                
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `accident_report_${new Date().getTime()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                alert('📥 Report downloaded successfully!');
+            } catch (error) {
+                alert('❌ Failed to download report');
+            }
+        }
+
+        // Update time every second
+        setInterval(() => {
+            if (isDetecting) {
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+            }
+        }, 1000);
+    </script>
+</body>
+</html>
